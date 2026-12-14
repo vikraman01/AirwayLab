@@ -235,7 +235,11 @@ https://vikraman01.github.io/AirwayLab/
 
 ### Publication status
 
-The repository-side workflow and documentation are committed. **Do not mark the site as live until the GitHub Pages deployment workflow has completed successfully and the URL has been checked.** If the workflow reports that Pages is not enabled or configured, open **Settings → Pages**, set **Source** to **GitHub Actions**, then rerun the workflow from the Actions tab.
+The repository-side workflow and documentation are committed, and GitHub Actions is triggering the workflow. The first deployment attempts reached `actions/configure-pages` but failed because Pages has not yet been enabled for this repository. The workflow's attempt to enable Pages automatically was rejected with `Resource not accessible by integration`; the connected GitHub integration cannot perform this repository-level Pages enablement.
+
+**Required owner action:** open https://github.com/vikraman01/AirwayLab/settings/pages and set **Build and deployment → Source** to **GitHub Actions**. Then open https://github.com/vikraman01/AirwayLab/actions/workflows/deploy.yml and run **Deploy AirwayLab to GitHub Pages** on `main` (or let the next push trigger it).
+
+**Do not mark the site as live until the deployment run succeeds and the URL has been checked.** Expected URL: https://vikraman01.github.io/AirwayLab/
 
 ### Runtime requirements
 
