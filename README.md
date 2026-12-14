@@ -8,6 +8,8 @@ The interaction design takes inspiration from [BronchSim by Andrea Jonas, MD](ht
 
 AirwayLab currently implements:
 - A separate branch graph and centerline dataset in `airway.data.js`
+- Radius-varying airway tubes that interpolate the saved per-point radius profile
+- A visible startup error panel for WebGL initialization and script-loading failures
 - A first-person endoscopic camera that follows each branch centerline
 - Trachea, carina, right and left main bronchi, lobar bronchi, and labelled segmental branch placeholders
 - A schematic airway map with a current-position marker
@@ -75,7 +77,7 @@ Run the built-in Node.js checks from the repository root:
 node --test tests/airway-data.test.mjs
 ```
 
-The checks validate unique branch IDs, valid centerline coordinates and radii, reciprocal parent/child references, graph reachability, acyclicity, and exact parent-to-child junction continuity. These structural checks do not establish anatomical accuracy.
+The checks validate unique branch IDs, valid centerline coordinates and radii, reciprocal parent/child references, graph reachability, acyclicity, exact parent-to-child junction continuity, and cumulative-distance radius interpolation. These structural checks do not establish anatomical accuracy.
 
 ## Next development steps
 
@@ -103,6 +105,7 @@ AirwayLab is an educational software prototype, not a validated bronchoscopy sim
 
 - Three.js 0.170.0 (ES module loaded from jsDelivr)
 - WebGL-capable modern browser
+- Internet access to load Three.js; the page now displays a startup message if initialization fails
 
 ## License
 
