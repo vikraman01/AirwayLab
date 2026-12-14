@@ -320,3 +320,38 @@ Implement radius-varying tube geometry and add graceful WebGL/CDN initialization
 ### Next recommended milestone
 
 Run a browser smoke test on desktop and Android; inspect the tapered tube surface from inside the lumen; then add pause, guided navigation, and a structured quiz with scoring and progress history.
+
+
+## 14. Scope steering and orientation cues — 2026-12-14
+
+### Implemented
+
+- Added `airway.controls.mjs` with pure helpers for bounded yaw/pitch look offsets and frame-rate-independent exponential smoothing.
+- Added pointer drag-to-look on the endoscopic viewport. Dragging changes camera orientation without advancing or withdrawing along the airway.
+- Added keyboard scope steering: J/L yaw left/right and I/K pitch up/down.
+- Applied bounded look angles and eased motion to avoid abrupt camera jumps and unrestricted flipping.
+- Scope orientation recentres automatically when entering a newly selected branch or restarting.
+- Added a small rotating LOOK compass cue showing scope orientation relative to the airway centreline.
+- Added a direction arrow to the schematic map. It follows the camera's current horizontal viewing direction rather than only marking the centreline tangent.
+- Extended automated tests for angle clamping and frame-rate-independent damping.
+- Updated GitHub Pages packaging to include the new controls module.
+
+### Verification and limitations
+
+- Source-level wiring and tests have been added. The current push-triggered GitHub Actions run must pass before the milestone is considered deployment-verified.
+- No interactive browser session or Android touchscreen test has been performed here. Verify drag-to-look, pointer cancellation, I/J/K/L controls, branch selection and joystick input on real devices.
+- The map is a 2D schematic projection; its arrow indicates horizontal viewing direction and does not encode pitch or 3D orientation.
+- Steering only changes the camera view. It does not move the scope laterally through airway geometry and must not be interpreted as physical scope simulation.
+
+### Files changed
+
+- `index.html`
+- `airway.controls.mjs` (new)
+- `tests/airway-data.test.mjs`
+- `.github/workflows/deploy.yml`
+- `README.md`
+- `PROJECT_STATUS.md`
+
+### Next recommended milestone
+
+Add guided airway-identification routes and structured quiz scoring, then test the endoscopic view and controls in desktop and Android browsers. Keep all route content explicitly schematic pending expert anatomical review.
