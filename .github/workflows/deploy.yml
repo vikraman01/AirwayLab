@@ -27,6 +27,9 @@ jobs:
         with:
           enablement: true
 
+      - name: Validate airway graph and junction continuity
+        run: node --test tests/airway-data.test.mjs
+
       - name: Prepare static site
         run: |
           mkdir -p _site
