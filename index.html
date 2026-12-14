@@ -14,6 +14,9 @@ button{border:1px solid #ffffff35;border-radius:8px;padding:8px 11px;background:
 button:hover{border-color:var(--accent)}button.active,button.primary{background:#17675e;border-color:#39bca6}button:disabled{opacity:.35;cursor:not-allowed}
 #map{position:fixed;right:12px;bottom:12px;width:240px;height:210px;border:1px solid #ffffff35;border-radius:12px;background:#08111bdc;z-index:4;backdrop-filter:blur(8px)}
 #map canvas{width:100%;height:100%}#maplabel{position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:9px;color:#b8c7d4;opacity:.7}
+#lookCue{position:fixed;z-index:4;left:16px;top:112px;width:54px;height:54px;border:1px solid #ffffff35;border-radius:50%;background:#08111bdc;display:flex;align-items:center;justify-content:center;pointer-events:none;box-shadow:0 4px 18px #0007}
+#lookArrow{font-size:26px;color:var(--accent);line-height:1;transform-origin:center}
+#lookCue small{position:absolute;bottom:-15px;font-size:8px;letter-spacing:.12em;color:#c5d3dc}
 #side{position:fixed;z-index:4;right:12px;top:105px;width:240px;max-height:calc(100vh - 350px);overflow:auto;border:1px solid #ffffff2b;border-radius:12px;background:#0b1520d9;padding:11px;backdrop-filter:blur(10px)}
 .heading{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#a9bdcb;margin:0 0 8px}
 #branches{display:grid;gap:6px}#branches button{text-align:left;width:100%;display:flex;justify-content:space-between;gap:8px}
@@ -31,14 +34,15 @@ button:hover{border-color:var(--accent)}button.active,button.primary{background:
 .fatal-card{width:min(440px,100%);border:1px solid #ffffff35;border-radius:14px;background:#111d29;padding:22px;box-shadow:0 12px 50px #000b}
 .fatal-card strong{font-size:18px}.fatal-card p{color:#c4d2dc;font-size:13px;line-height:1.55}
 #foot{position:fixed;left:16px;top:76px;z-index:4;color:#d6e3ec9c;font-size:10px;pointer-events:none}
-@media(max-width:760px){#top{padding:10px}#brand{font-size:16px}#where{font-size:16px}#actions{max-width:58%;gap:5px}button{padding:7px 8px;font-size:11px}#side{left:10px;right:10px;top:auto;bottom:170px;width:auto;max-height:28vh;padding:9px}#branches{grid-template-columns:repeat(2,minmax(0,1fr))}#branches button{font-size:10px;padding:7px}#objective{display:none}#map{display:none}#joy{display:block}#status{bottom:12px;left:10px;max-width:calc(100vw - 20px);font-size:11px}#foot{top:65px}}
+@media(max-width:760px){#top{padding:10px}#brand{font-size:16px}#where{font-size:16px}#actions{max-width:58%;gap:5px}button{padding:7px 8px;font-size:11px}#side{left:10px;right:10px;top:auto;bottom:170px;width:auto;max-height:28vh;padding:9px}#branches{grid-template-columns:repeat(2,minmax(0,1fr))}#branches button{font-size:10px;padding:7px}#objective{display:none}#map{display:none}#joy{display:block}#lookCue{top:96px;left:10px;transform:scale(.88);transform-origin:top left}#status{bottom:12px;left:10px;max-width:calc(100vw - 20px);font-size:11px}#foot{top:65px}}
 </style>
 </head>
 <body>
 <div id="scene" aria-label="Virtual endoscopic airway view"></div>
 <div id="top"><div><div id="brand"><b>Airway</b>Lab</div><div id="region">Central airway</div><div id="where">Trachea</div></div>
 <div id="actions"><button id="explore" class="active">Explore</button><button id="quizMode">Quiz</button><button id="labels">Labels: ON</button><button id="reset">Restart</button></div></div>
-<div id="foot">Educational airway navigation prototype</div>
+<div id="foot">Drag the view to look · I/J/K/L to steer · W/S to advance/withdraw</div>
+<div id="lookCue" aria-label="Scope orientation relative to the airway centreline"><span id="lookArrow">↑</span><small>LOOK</small></div>
 <aside id="side"><div class="heading">Choose airway branch</div><div id="branches"></div><p id="objective">Advance down the trachea toward the carina.</p></aside>
 <div id="map"><canvas id="mapCanvas" width="480" height="420"></canvas><div id="maplabel">AIRWAY MAP · SCHEMATIC</div></div>
 <div id="status" aria-live="polite">Use W/S or ↑/↓ to advance and withdraw. Choose a branch at each junction.</div>
@@ -55,6 +59,7 @@ button:hover{border-color:var(--accent)}button.active,button.primary{background:
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 import {createVariableRadiusTubeGeometry} from "./airway.geometry.mjs";
+import {clampLook,dampLook} from "./airway.controls.mjs";
 const $=id=>document.getElementById(id),data=window.AIRWAY_DATA;
 if(!data?.branches?.length)throw new Error("Airway centerline data is missing.");
 const branches=Object.fromEntries(data.branches.map(b=>[b.id,b]));
@@ -77,6 +82,12 @@ for(const b of data.branches){
  if(b.id==="trachea")for(let t=.12;t<.94;t+=.095){const p=curve.getPointAt(t),tan=curve.getTangentAt(t),ring=new THREE.Mesh(new THREE.TorusGeometry(.705,.025,7,48),rimMat);ring.position.copy(p);ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),tan);airwayGroup.add(ring)}
 }
 let current="trachea",progress=0,history=[],visited=new Set(["trachea"]),labelsOn=true,mode="explore",moving=0,turn=0;
+let lookYaw=0,lookPitch=0,targetLookYaw=0,targetLookPitch=0;
+function adjustLook(yawDelta,pitchDelta){
+ const next=clampLook(targetLookYaw+yawDelta,targetLookPitch+pitchDelta);
+ targetLookYaw=next.yaw;targetLookPitch=next.pitch;
+}
+function resetLook(){lookYaw=0;lookPitch=0;targetLookYaw=0;targetLookPitch=0}
 const clock=new THREE.Clock();
 function currentCurve(){return curves[current]}
 function pose(){
@@ -84,7 +95,9 @@ function pose(){
  const up=new THREE.Vector3(0,1,0);if(Math.abs(t.dot(up))>.95)up.set(1,0,0);
  const right=new THREE.Vector3().crossVectors(t,up).normalize(),trueUp=new THREE.Vector3().crossVectors(right,t).normalize();
  camera.position.copy(p);camera.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right,trueUp,t.clone().negate()));
+ camera.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lookPitch,lookYaw,0,"YXZ")));
  lamp.position.copy(p);fill.position.copy(p).addScaledVector(trueUp,.15);
+ $("lookArrow").style.transform="rotate("+lookYaw+"rad)";
 }
 function setStatus(s){$("status").textContent=s}
 const JUNCTION_THRESHOLD=.985;
@@ -93,7 +106,7 @@ function branchTo(id){
  const node=branches[current];
  if(!branches[id]||!node.children.includes(id))return;
  if(!atJunction()){setStatus("Advance to the end of "+node.name+" before selecting a branch.");return}
- history.push({id:current,progress});current=id;progress=0;visited.add(id);renderUI();pose();setStatus("Entered "+branches[id].name+".")
+ history.push({id:current,progress});current=id;progress=0;visited.add(id);resetLook();renderUI();pose();setStatus("Entered "+branches[id].name+".")
 }
 function back(amount=.025){
  if(progress>amount){
@@ -138,14 +151,23 @@ function drawMap(){
  const map=p=>[(maxX-p[0])/(maxX-minX)*420+30,(1-(p[2]-minZ)/(maxZ-minZ))*350+25];
  ctx.lineWidth=5;ctx.lineCap="round";ctx.strokeStyle="#56717f";
  for(const b of data.branches){ctx.beginPath();b.points.forEach((p,i)=>{const q=map(p);if(i)ctx.lineTo(...q);else ctx.moveTo(...q)});ctx.stroke()}
- const pos=map(currentCurve().getPointAt(Math.min(.99,progress)));ctx.fillStyle="#61d9c2";ctx.beginPath();ctx.arc(pos[0],pos[1],9,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#d8fff7";ctx.lineWidth=2;ctx.stroke();
+ const currentPoint=currentCurve().getPointAt(Math.min(.99,progress));
+ const pos=map(currentPoint);ctx.fillStyle="#61d9c2";ctx.beginPath();ctx.arc(pos[0],pos[1],8,0,Math.PI*2);ctx.fill();
+ const viewDirection=new THREE.Vector3();camera.getWorldDirection(viewDirection);
+ let heading=map([currentPoint.x+viewDirection.x*.5,currentPoint.y,currentPoint.z+viewDirection.z*.5]);
+ let hx=heading[0]-pos[0],hy=heading[1]-pos[1],hLength=Math.hypot(hx,hy);
+ if(hLength<.001){const tangent=currentCurve().getTangentAt(Math.min(.99,progress));heading=map([currentPoint.x+tangent.x*.5,currentPoint.y,currentPoint.z+tangent.z*.5]);hx=heading[0]-pos[0];hy=heading[1]-pos[1];hLength=Math.hypot(hx,hy)||1}
+ hx/=hLength;hy/=hLength;
+ ctx.strokeStyle="#61d9c2";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(pos[0],pos[1]);ctx.lineTo(pos[0]+hx*18,pos[1]+hy*18);ctx.stroke();
+ ctx.save();ctx.translate(pos[0]+hx*18,pos[1]+hy*18);ctx.rotate(Math.atan2(hy,hx));ctx.fillStyle="#d8fff7";ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(-5,-5);ctx.lineTo(-3,0);ctx.lineTo(-5,5);ctx.closePath();ctx.fill();ctx.restore();
+ ctx.strokeStyle="#d8fff7";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(pos[0],pos[1],9,0,Math.PI*2);ctx.stroke();
  ctx.fillStyle="#d7e4ec";ctx.font="bold 14px system-ui";ctx.fillText("R",42,24);ctx.fillText("L",425,24);
 }
 $("explore").onclick=()=>{mode="explore";$("explore").classList.add("active");$("quizMode").classList.remove("active");$("quiz").style.display="none";renderUI();setStatus("Explore mode. Drive through the airway and select branches at junctions.")};
 $("quizMode").onclick=()=>{mode="quiz";$("quizMode").classList.add("active");$("explore").classList.remove("active");openQuiz()};
 $("closeQuiz").onclick=()=>{$("quiz").style.display="none";mode="explore";$("quizMode").classList.remove("active");$("explore").classList.add("active");renderUI()};
 $("labels").onclick=()=>{labelsOn=!labelsOn;renderUI()};
-$("reset").onclick=()=>{current="trachea";progress=0;history=[];visited=new Set(["trachea"]);renderUI();pose();setStatus("Restarted at the trachea.")};
+$("reset").onclick=()=>{current="trachea";progress=0;history=[];visited=new Set(["trachea"]);resetLook();renderUI();pose();setStatus("Restarted at the trachea.")};
 function openQuiz(){
  $("quiz").style.display="flex";const b=branches[current];$("question").textContent="Which airway are you currently viewing?";$("answers").replaceChildren();$("quizfeedback").textContent="";
  const pool=data.branches.filter(x=>x.id!==current).sort(()=>Math.random()-.5).slice(0,3);pool.push(b);pool.sort(()=>Math.random()-.5);
@@ -162,10 +184,33 @@ function selectChild(dir){
 }
 function loop(){
  requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);
+ if(keys.j)adjustLook(dt*1.25,0);
+ if(keys.l)adjustLook(-dt*1.25,0);
+ if(keys.i)adjustLook(0,dt*1.05);
+ if(keys.k)adjustLook(0,-dt*1.05);
+ const nextLook=dampLook({yaw:lookYaw,pitch:lookPitch},{yaw:targetLookYaw,pitch:targetLookPitch},dt);
+ const lookChanged=Math.abs(nextLook.yaw-lookYaw)>1e-5||Math.abs(nextLook.pitch-lookPitch)>1e-5;
+ lookYaw=nextLook.yaw;lookPitch=nextLook.pitch;
  if(keys.w||keys.arrowup||moving>.25)advance(dt*(keys.w||keys.arrowup?1.3:moving*2.2));
  if(keys.s||keys.arrowdown||moving<-.25)back(dt*(keys.s||keys.arrowdown?1.3:Math.abs(moving)*2.2)/Math.max(currentCurve().getLength(),.1));
+ if(lookChanged){pose();drawMap()}
  renderer.render(scene,camera);
 }
+const viewCanvas=renderer.domElement;
+let lookPointerId=null,lastLookX=0,lastLookY=0;
+viewCanvas.addEventListener("pointerdown",e=>{
+ if(e.pointerType==="mouse"&&e.button!==0)return;
+ lookPointerId=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;
+ viewCanvas.setPointerCapture(e.pointerId);
+});
+viewCanvas.addEventListener("pointermove",e=>{
+ if(e.pointerId!==lookPointerId)return;
+ const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;
+ adjustLook(-dx*.004,-dy*.004);
+});
+function endLookPointer(e){if(e.pointerId===lookPointerId)lookPointerId=null}
+viewCanvas.addEventListener("pointerup",endLookPointer);
+viewCanvas.addEventListener("pointercancel",endLookPointer);
 const joy=$("joy"),knob=$("knob"),base=$("joyBase");let joyId=null;
 function joyMove(e){const r=base.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,lim=42,x=Math.max(-lim,Math.min(lim,dx)),y=Math.max(-lim,Math.min(lim,dy));knob.style.transform="translate("+x+"px,"+y+"px)";turn=x/lim;moving=-y/lim}
 joy.addEventListener("pointerdown",e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e)});joy.addEventListener("pointermove",e=>{if(e.pointerId===joyId)joyMove(e)});
