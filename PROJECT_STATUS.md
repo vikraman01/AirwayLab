@@ -217,3 +217,30 @@ Keep the next change set narrowly scoped:
 4. Run the app in a real browser after changes and verify forward/back navigation, both carina choices, lobar/segmental choices, restart, labels, quiz, and touch controls.
 
 Do not claim clinical or anatomical fidelity as part of this milestone. The dataset remains schematic and requires clinician review.
+
+## 11. GitHub Pages hosting — 2026-12-14
+
+### Hosting configuration committed
+
+- Added `.github/workflows/deploy.yml` using GitHub Actions Pages deployment (configure-pages v5, upload-pages-artifact v3, deploy-pages v4).
+- Deployment triggers on pushes to `main` and supports manual `workflow_dispatch`.
+- Workflow permissions include `pages: write` and `id-token: write`.
+- The workflow stages only `index.html` and `airway.data.js` into `_site`, adds `.nojekyll`, and uploads that static artifact. Repository documentation and workflow source are not part of the published artifact.
+- Added `.nojekyll` at repository root as well.
+- Added GitHub Pages setup and update instructions to `README.md`.
+
+### Expected public URL
+
+https://vikraman01.github.io/AirwayLab/
+
+### Publication status
+
+The repository-side workflow and documentation are committed. **Do not mark the site as live until the GitHub Pages deployment workflow has completed successfully and the URL has been checked.** If the workflow reports that Pages is not enabled or configured, open **Settings → Pages**, set **Source** to **GitHub Actions**, then rerun the workflow from the Actions tab.
+
+### Runtime requirements
+
+- Static GitHub Pages hosting; no server, database, or build framework.
+- Modern browser with WebGL support.
+- Internet access for the Three.js 0.170.0 jsDelivr ES module.
+
+GitHub Pages hosting does not change the model's schematic, unvalidated, educational-only status.
