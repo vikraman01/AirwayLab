@@ -248,3 +248,44 @@ The repository-side workflow and documentation are committed, and GitHub Actions
 - Internet access for the Three.js 0.170.0 jsDelivr ES module.
 
 GitHub Pages hosting does not change the model's schematic, unvalidated, educational-only status.
+
+
+## 12. Navigation correctness milestone — 2026-12-14
+
+### Implemented
+
+- Child branch buttons are now visibly locked until the current airway reaches the junction threshold. The UI explains how to unlock them.
+- Keyboard left/right selection and touch-joystick branch selection use the same junction gate.
+- The navigation function validates that a requested branch is actually a child of the current branch, and rejects premature selection.
+- Single-child transitions remain automatic when the end of that branch is reached.
+- Withdrawing away from a junction refreshes the UI and locks branch selection again.
+- Corrected the nine discontinuous parent/child edges by making each affected child's first XYZ coordinate equal to its parent's terminal junction:
+  - right main bronchus → right upper lobe bronchus
+  - right main bronchus → bronchus intermedius
+  - left main bronchus → left upper lobe bronchus
+  - left main bronchus → left lower lobe bronchus
+  - right upper lobe bronchus → B1, B2, and B3
+  - bronchus intermedius → right middle and right lower lobe bronchi
+- Added `tests/airway-data.test.mjs` using Node's built-in test runner. It checks unique IDs, valid points/radii, reciprocal graph references, reachability, acyclicity, and junction continuity.
+- The GitHub Pages build workflow now runs the data validation suite before packaging/deployment. A failed graph check will block publication.
+
+### Verification and limitations
+
+- Static code edits were applied to `index.html` and `airway.data.js`; the changes are designed to preserve the existing static hosting architecture.
+- Automated tests are committed and will run in GitHub Actions on this push. Their final result must be checked in the Actions run before describing them as passing.
+- No real-browser, WebGL, Android, keyboard, or touch-device session was available during this source-edit step. Runtime interaction and rendering still require a browser smoke test.
+- The corrected coordinates guarantee mathematical continuity in the schematic graph only. They do not make the airway anatomy validated or patient-derived.
+- The per-point radius profile is still stored but not yet used by the tube renderer.
+
+### Files changed
+
+- `index.html`
+- `airway.data.js`
+- `tests/airway-data.test.mjs` (new)
+- `.github/workflows/deploy.yml`
+- `README.md`
+- `PROJECT_STATUS.md`
+
+### Next recommended milestone
+
+Implement radius-varying tube geometry and add graceful WebGL/CDN initialization error handling, followed by browser and Android-device checks. Keep the anatomy clearly marked as schematic until independently reviewed.
