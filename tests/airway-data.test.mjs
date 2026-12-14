@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { interpolateRadius } from "../airway.geometry.mjs";
+import { clampLook,dampLook } from "../airway.controls.mjs";
 
 const source = await readFile(new URL("../airway.data.js", import.meta.url), "utf8");
 const sandbox = { window: {} };
@@ -87,4 +88,26 @@ test("radius interpolation follows cumulative centerline distance", () => {
   assert.equal(interpolateRadius(profile, 1), 7);
   assert.equal(interpolateRadius(profile, -1), 1);
   assert.equal(interpolateRadius(profile, 2), 7);
+});
+
+
+test("scope look offsets are clamped to bounded rotation limits", () => {
+  const look = clampLook(100, -100);
+  assert.ok(look.yaw < Math.PI && look.yaw > 0);
+  assert.ok(look.pitch > -Math.PI / 2 && look.pitch < 0);
+  assert.deepEqual(clampLook(0.2, -0.1), { yaw: 0.2, pitch: -0.1 });
+  assert.throws(() => clampLook(Number.NaN, 0), /finite/);
+});
+
+test("scope look damping is smooth, monotonic, and stable at zero delta", () => {
+  const current = { yaw: 0, pitch: 0 };
+  const target = { yaw: 1, pitch: -0.5 };
+  assert.deepEqual(dampLook(current, target, 0), current);
+  const next = dampLook(current, target, 0.1);
+  assert.ok(next.yaw > 0 && next.yaw < target.yaw);
+  assert.ok(next.pitch < 0 && next.pitch > target.pitch);
+  const later = dampLook(next, target, 0.1);
+  assert.ok(later.yaw > next.yaw && later.yaw < target.yaw);
+  assert.ok(later.pitch < next.pitch && later.pitch > target.pitch);
+  assert.throws(() => dampLook(current, target, -0.1), /non-negative/);
 });
