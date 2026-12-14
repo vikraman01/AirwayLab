@@ -289,3 +289,34 @@ GitHub Pages hosting does not change the model's schematic, unvalidated, educati
 ### Next recommended milestone
 
 Implement radius-varying tube geometry and add graceful WebGL/CDN initialization error handling, followed by browser and Android-device checks. Keep the anatomy clearly marked as schematic until independently reviewed.
+
+
+## 13. Radius rendering and startup resilience — 2026-12-14
+
+### Implemented
+
+- Added `airway.geometry.mjs`, a small geometry helper that interpolates per-point radius by cumulative centerline distance and builds a variable-radius tube using Three.js Frenet frames.
+- Replaced constant-average-radius `TubeGeometry` construction with the variable-radius mesh. The rendered airway now uses the radius values stored in `airway.data.js`.
+- Added a visible startup error panel for script/module loading failures and WebGL initialization errors. The WebGL renderer is also created inside an explicit try/catch.
+- Extended the Node test suite to verify radius interpolation on unevenly spaced centerline points and clamping at both ends.
+- Updated the Pages workflow to include `airway.geometry.mjs` in the published site.
+
+### Verification and limitations
+
+- The previous complete run (GitHub Actions run 14) passed the graph checks and deployed successfully. A subsequent navigation-threshold refinement and this radius-rendering change are included in the newest workflow run and must be verified before calling the current revision green.
+- Radius interpolation is tested independently, but the generated Three.js mesh has not yet been visually inspected in a real browser. Tube winding, inside-surface shading, and smoothness need a browser smoke test.
+- The startup panel is intended to catch synchronous script/WebGL errors and script/module load failures; browser-specific error-event behavior should be checked on mobile and desktop.
+- Radius tapering improves geometric use of the schematic data but does not establish anatomical accuracy.
+
+### Files changed
+
+- `index.html`
+- `airway.geometry.mjs` (new)
+- `tests/airway-data.test.mjs`
+- `.github/workflows/deploy.yml`
+- `README.md`
+- `PROJECT_STATUS.md`
+
+### Next recommended milestone
+
+Run a browser smoke test on desktop and Android; inspect the tapered tube surface from inside the lumen; then add pause, guided navigation, and a structured quiz with scoring and progress history.
