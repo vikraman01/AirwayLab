@@ -330,7 +330,7 @@ Run a browser smoke test on desktop and Android; inspect the tapered tube surfac
 - Added pointer drag-to-look on the endoscopic viewport. Dragging changes camera orientation without advancing or withdrawing along the airway.
 - Added keyboard scope steering: J/L yaw left/right and I/K pitch up/down.
 - Applied bounded look angles and eased motion to avoid abrupt camera jumps and unrestricted flipping.
-- Scope orientation recentres automatically when entering a newly selected branch or restarting.
+- Scope orientation recentres automatically when entering a newly selected branch, withdrawing back to a parent branch, or restarting.
 - Added a small rotating LOOK compass cue showing scope orientation relative to the airway centreline.
 - Added a direction arrow to the schematic map. It follows the camera's current horizontal viewing direction rather than only marking the centreline tangent.
 - Extended automated tests for angle clamping and frame-rate-independent damping.
@@ -338,8 +338,8 @@ Run a browser smoke test on desktop and Android; inspect the tapered tube surfac
 
 ### Verification and limitations
 
-- Source-level wiring and tests have been added. The current push-triggered GitHub Actions run must pass before the milestone is considered deployment-verified.
-- No interactive browser session or Android touchscreen test has been performed here. Verify drag-to-look, pointer cancellation, I/J/K/L controls, branch selection and joystick input on real devices.
+- GitHub Actions run 29 passed after the scope-controls module was included. Run 30 for commit `4e96eace0f02ee70ea6084b2ba24c5acc11716ab` also completed successfully: graph checks, radius interpolation tests, scope-control tests, static packaging, and GitHub Pages deployment all passed.
+- The source and CI validation are complete, but no interactive browser session or Android touchscreen test has been performed here. Verify drag-to-look, pointer cancellation, I/J/K/L controls, branch selection and joystick input on real devices.
 - The map is a 2D schematic projection; its arrow indicates horizontal viewing direction and does not encode pitch or 3D orientation.
 - Steering only changes the camera view. It does not move the scope laterally through airway geometry and must not be interpreted as physical scope simulation.
 
