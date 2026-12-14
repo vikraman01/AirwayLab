@@ -272,7 +272,7 @@ GitHub Pages hosting does not change the model's schematic, unvalidated, educati
 ### Verification and limitations
 
 - Static code edits were applied to `index.html` and `airway.data.js`; the changes are designed to preserve the existing static hosting architecture.
-- Automated tests are committed and will run in GitHub Actions on this push. Their final result must be checked in the Actions run before describing them as passing.
+- GitHub Actions run 14 passed the graph-validation suite and deployed the navigation-correctness revision. The later radius-rendering changes are verified separately in run 21.
 - No real-browser, WebGL, Android, keyboard, or touch-device session was available during this source-edit step. Runtime interaction and rendering still require a browser smoke test.
 - The corrected coordinates guarantee mathematical continuity in the schematic graph only. They do not make the airway anatomy validated or patient-derived.
 - The per-point radius profile is still stored but not yet used by the tube renderer.
@@ -303,7 +303,7 @@ Implement radius-varying tube geometry and add graceful WebGL/CDN initialization
 
 ### Verification and limitations
 
-- The previous complete run (GitHub Actions run 14) passed the graph checks and deployed successfully. A subsequent navigation-threshold refinement and this radius-rendering change are included in the newest workflow run and must be verified before calling the current revision green.
+- GitHub Actions run 21 for commit `2667233a49bd4092bc65ae62c3455dde1d3f4375` completed successfully. The graph and junction checks, cumulative-distance radius interpolation tests, static artifact packaging, and GitHub Pages deployment all passed.
 - Radius interpolation is tested independently, but the generated Three.js mesh has not yet been visually inspected in a real browser. Tube winding, inside-surface shading, and smoothness need a browser smoke test.
 - The startup panel is intended to catch synchronous script/WebGL errors and script/module load failures; browser-specific error-event behavior should be checked on mobile and desktop.
 - Radius tapering improves geometric use of the schematic data but does not establish anatomical accuracy.
