@@ -60,20 +60,31 @@ GitHub Pages hosting does not make the airway model anatomically validated or su
 
 - **W / Up arrow:** advance along the current airway.
 - **S / Down arrow:** withdraw.
-- **A / Left arrow and D / Right arrow:** select the first or last available branch at a junction.
-- **Touch joystick:** advance/withdraw; move left or right and release to choose a branch at a junction.
-- **Branch buttons:** directly select any available child branch.
+- **A / Left arrow and D / Right arrow:** select the first or last branch only after reaching a junction.
+- **Touch joystick:** advance/withdraw; move left or right and release at a junction to choose a branch.
+- **Branch buttons:** available child branches are shown but remain locked until the junction is reached.
 - **Labels:** show or hide airway names.
 - **Quiz:** identify the airway currently displayed.
 - **Restart:** return to the trachea and clear navigation history.
+
+## Validate the airway graph
+
+Run the built-in Node.js checks from the repository root:
+
+```bash
+node --test tests/airway-data.test.mjs
+```
+
+The checks validate unique branch IDs, valid centerline coordinates and radii, reciprocal parent/child references, graph reachability, acyclicity, and exact parent-to-child junction continuity. These structural checks do not establish anatomical accuracy.
 
 ## Next development steps
 
 1. Replace schematic centerlines with a properly licensed, clinician-reviewed CT-derived airway mesh and centerline graph.
 2. Validate branch laterality, segment labels, and navigation paths against accepted anatomical references.
 3. Improve endoscopic rendering, scope steering, smooth junction transitions, and branch selection.
-4. Add structured quiz scoring, challenge tasks, and progress tracking.
-5. Test on Android phones, tablets, and desktop browsers.
+4. Render the per-point airway radius profile so the schematic airway tapers along each centerline.
+5. Add structured quiz scoring, challenge tasks, and progress tracking.
+6. Test on Android phones, tablets, and desktop browsers.
 
 ## Reference and attribution
 
