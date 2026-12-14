@@ -10,6 +10,8 @@ AirwayLab currently implements:
 - A separate branch graph and centerline dataset in `airway.data.js`
 - Radius-varying airway tubes that interpolate the saved per-point radius profile
 - A visible startup error panel for WebGL initialization and script-loading failures
+- Scope yaw and pitch steering using drag-to-look or I/J/K/L keys
+- A rotating scope-orientation cue and a map arrow indicating current viewing direction
 - A first-person endoscopic camera that follows each branch centerline
 - Trachea, carina, right and left main bronchi, lobar bronchi, and labelled segmental branch placeholders
 - A schematic airway map with a current-position marker
@@ -62,6 +64,8 @@ GitHub Pages hosting does not make the airway model anatomically validated or su
 
 - **W / Up arrow:** advance along the current airway.
 - **S / Down arrow:** withdraw.
+- **Drag on the airway view:** look left/right and up/down without moving the scope position.
+- **J / L:** yaw left/right; **I / K:** pitch up/down. Movement is eased and bounded to avoid unrestricted flipping.
 - **A / Left arrow and D / Right arrow:** select the first or last branch only after reaching a junction.
 - **Touch joystick:** advance/withdraw; move left or right and release at a junction to choose a branch.
 - **Branch buttons:** available child branches are shown but remain locked until the junction is reached.
@@ -77,7 +81,7 @@ Run the built-in Node.js checks from the repository root:
 node --test tests/airway-data.test.mjs
 ```
 
-The checks validate unique branch IDs, valid centerline coordinates and radii, reciprocal parent/child references, graph reachability, acyclicity, exact parent-to-child junction continuity, and cumulative-distance radius interpolation. These structural checks do not establish anatomical accuracy.
+The checks validate unique branch IDs, valid centerline coordinates and radii, reciprocal parent/child references, graph reachability, acyclicity, exact parent-to-child junction continuity, cumulative-distance radius interpolation, and bounded/smoothed scope-look controls. These structural checks do not establish anatomical accuracy.
 
 ## Next development steps
 
