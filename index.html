@@ -1,87 +1,307 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#071522"><title>AirwayLab — Bronchoscopy Simulator</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071522">
+<title>AirwayLab — 3D Bronchoscopy Trainer</title>
 <style>
-:root{color-scheme:dark;--bg:#071522;--panel:#102536;--line:#254357;--text:#e9f3f8;--muted:#9bb2c1;--accent:#43d6bd;--warn:#ffca72}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
-header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-h1{font-size:20px;margin:0}header p{margin:4px 0 0;color:var(--muted);font-size:13px}
-main{max-width:1200px;margin:auto;padding:20px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(270px,.8fr);gap:18px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
-.viewport{min-height:390px;background:radial-gradient(ellipse at center,#203a47,#050d14 72%);border-radius:10px;position:relative;overflow:hidden;display:grid;place-items:center}
-#scope{width:100%;height:390px;display:block}
-.overlay{position:absolute;left:12px;top:12px;color:#b9d2dd;font-size:12px;background:#06121bcc;padding:7px 10px;border-radius:8px}
-.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-button{border:1px solid #3b6475;background:#17394a;color:var(--text);padding:10px 13px;border-radius:9px;cursor:pointer;font-weight:600}
-button:hover{border-color:var(--accent)}button.primary{background:#087e72;border-color:#22b9a7}button:disabled{opacity:.4;cursor:not-allowed}
-h2{font-size:16px;margin:0 0 12px}.muted{color:var(--muted)}.stat{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
-#branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.branch{font-size:13px;text-align:left}.branch.active{border-color:var(--accent);background:#0c514e}
-.notice{font-size:12px;color:var(--muted);line-height:1.5;margin-top:14px}
-#feedback{min-height:42px;color:var(--accent);font-size:13px;margin-top:10px}
-@media(max-width:760px){main{grid-template-columns:1fr;padding:12px}.viewport,#scope{min-height:310px;height:310px}}
+:root{color-scheme:dark;--bg:#071522;--panel:#102536;--panel2:#0b1d2b;--line:#29475a;--text:#e9f3f8;--muted:#9bb2c1;--accent:#43d6bd;--gold:#ffcc83;--danger:#ff988e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:#091a27}
+h1{font-size:21px;line-height:1.15;margin:0;letter-spacing:.2px}
+header p{margin:5px 0 0;color:var(--muted);font-size:13px}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{font-size:11px;letter-spacing:.07em;text-transform:uppercase;border:1px solid #386276;color:#a9c8d5;padding:5px 9px;border-radius:99px}
+main{max-width:1450px;margin:auto;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.stage-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h2{font-size:15px;margin:0;font-weight:700}
+.mode-switch{display:flex;gap:6px;background:var(--panel2);border:1px solid var(--line);padding:4px;border-radius:10px}
+button{font:inherit;border:1px solid #3b6475;background:#17394a;color:var(--text);padding:9px 12px;border-radius:9px;cursor:pointer;font-weight:600;transition:background .15s,border-color .15s}
+button:hover{border-color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:#087e72;border-color:#22b9a7}
+button.selected{background:#145b59;border-color:var(--accent);color:#eafffb}
+button:disabled{opacity:.38;cursor:not-allowed}
+.mode-switch button{border:0;background:transparent;padding:7px 10px;font-size:12px}
+.mode-switch button.selected{background:#174b50}
+.viewport{height:min(69vh,680px);min-height:430px;position:relative;overflow:hidden;border-radius:11px;border:1px solid #29475a;background:radial-gradient(ellipse at 50% 45%,#1b3542,#050e17 75%)}
+#view3d{width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;top:12px;left:12px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.hud span{width:max-content;max-width:min(75vw,360px);font-size:12px;color:#d8e9ed;background:#071722d9;border:1px solid #345364;padding:6px 9px;border-radius:7px;backdrop-filter:blur(4px)}
+.hud .position{color:#fff;font-weight:700}
+.hint{position:absolute;bottom:12px;left:12px;right:12px;text-align:center;pointer-events:none;color:#b4c9d1;font-size:11px;text-shadow:0 1px 3px #000}
+.error{display:none;position:absolute;inset:0;place-items:center;text-align:center;padding:28px;background:#071522;color:var(--danger)}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.controls .spacer{flex:1}
+#feedback{min-height:24px;color:var(--accent);font-size:13px;margin-top:11px}
+.notice{font-size:11px;line-height:1.5;color:var(--muted);margin:8px 2px 0}
+.section-title{display:flex;align-items:center;justify-content:space-between;margin:2px 0 10px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+#branches{display:grid;grid-template-columns:1fr;gap:7px}
+.branch{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;padding:9px 10px}
+.branch span:last-child{color:var(--accent);font-size:16px}
+.empty{color:var(--muted);font-size:12px;padding:9px 2px}
+.stats{margin-top:18px}
+.stat{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12px}
+.stat strong{font-variant-numeric:tabular-nums;text-align:right}
+#objective{font-size:12px;color:#c1d2da;line-height:1.55;margin:0}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;font-size:11px;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:5px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr) 270px;padding:12px;gap:12px}.viewport{height:58vh;min-height:390px}}
+@media(max-width:700px){header{padding:14px 15px}main{grid-template-columns:1fr;padding:10px}.viewport{height:54vh;min-height:340px}.panel{padding:12px}#branches{grid-template-columns:repeat(2,minmax(0,1fr))}.branch{min-height:45px;padding:8px}.stats{margin-top:14px}}
 </style>
 </head>
 <body>
-<header><div><h1>AirwayLab</h1><p>Interactive bronchoscopy orientation trainer</p></div><span class="muted">MVP · Educational use</span></header>
+<header>
+  <div><h1>AirwayLab</h1><p>Interactive 3D airway orientation and bronchoscopy navigation</p></div>
+  <div class="header-right"><span class="pill">3D navigation · Milestone 2</span><span class="pill">Educational prototype</span></div>
+</header>
 <main>
-<section class="panel">
-<h2>Endoscopic view</h2>
-<div class="viewport"><canvas id="scope" aria-label="Illustrative simulated airway view"></canvas><div class="overlay" id="viewLabel">Trachea · Main carina ahead</div></div>
-<div class="controls"><button id="back">← Withdraw</button><button id="forward" class="primary">Advance →</button><button id="reset">Reset scope</button></div>
-<div id="feedback" aria-live="polite">Start in the trachea. Advance to approach the carina.</div>
-<p class="notice">This is a simplified 2D educational mock-up. It does not reproduce real endoscopic anatomy, haptics, pathology, or clinical decision-making.</p>
-</section>
-<aside class="panel">
-<h2>Airway navigation</h2><p class="muted" style="font-size:13px">Select a visible airway to navigate the branching model.</p>
-<div id="branches"></div>
-<div style="margin-top:18px"><h2>Session</h2>
-<div class="stat"><span class="muted">Current position</span><strong id="position">Trachea</strong></div>
-<div class="stat"><span class="muted">Segments visited</span><strong id="visited">1</strong></div>
-<div class="stat"><span class="muted">Navigation steps</span><strong id="steps">0</strong></div>
-</div>
-<div style="margin-top:18px"><h2>Learning objective</h2><p id="objective" class="muted" style="font-size:13px;line-height:1.55">Identify the trachea and recognize the carina before selecting a main bronchus.</p></div>
-</aside>
+  <section class="panel">
+    <div class="stage-head">
+      <h2 id="stageTitle">3D bronchial tree</h2>
+      <div class="mode-switch" role="group" aria-label="View mode">
+        <button id="anatomyMode" class="selected" type="button">Anatomy view</button>
+        <button id="scopeMode" type="button">Endoscopic view</button>
+      </div>
+    </div>
+    <div class="viewport">
+      <canvas id="view3d" aria-label="Interactive three-dimensional airway model"></canvas>
+      <div class="hud"><span class="position" id="viewLabel">Trachea</span><span id="viewSub">Rotate, pan and zoom to inspect the bronchial tree</span></div>
+      <div class="hint" id="viewHint">Drag to rotate · Scroll or pinch to zoom · Select a turquoise landmark</div>
+      <div id="loadError" class="error" role="alert"></div>
+    </div>
+    <div class="controls">
+      <button id="back" type="button" disabled>← Withdraw</button>
+      <button id="forward" class="primary" type="button">Advance →</button>
+      <button id="reset" type="button">Reset</button>
+      <span class="spacer"></span>
+      <button id="home" type="button">Overview</button>
+    </div>
+    <div id="feedback" aria-live="polite">The model is loading. Begin at the trachea and advance to the carina.</div>
+    <p class="notice">Schematic educational anatomy only. Airway dimensions, branching angles, surface appearance and camera behaviour are illustrative, not patient-specific or validated for procedural training.</p>
+  </section>
+  <aside class="panel">
+    <div class="section-title"><h2>Airway navigation</h2><span class="small muted" id="levelLabel">Level 1</span></div>
+    <p class="small muted" style="margin:0 0 12px">Choose a branch or select a turquoise landmark in the 3D model.</p>
+    <div id="branches"></div>
+    <div class="stats">
+      <div class="section-title"><h2>Session</h2></div>
+      <div class="stat"><span class="muted">Current position</span><strong id="position">Trachea</strong></div>
+      <div class="stat"><span class="muted">Airway levels visited</span><strong id="visited">1</strong></div>
+      <div class="stat"><span class="muted">Navigation actions</span><strong id="steps">0</strong></div>
+      <div class="stat"><span class="muted">View mode</span><strong id="modeValue">Anatomy</strong></div>
+    </div>
+    <div style="margin-top:18px">
+      <div class="section-title"><h2>Learning objective</h2></div>
+      <p id="objective">Identify the trachea and recognize the carina before selecting a main bronchus.</p>
+    </div>
+    <div class="legend"><span><i class="dot"></i>Selectable landmark</span><span>R = patient right · L = patient left</span></div>
+  </aside>
 </main>
-<script>
-const nodes={
-trachea:{name:"Trachea",label:"Trachea · Main carina ahead",objective:"Identify the trachea and recognize the carina before selecting a main bronchus.",children:["carina"]},
-carina:{name:"Carina",label:"Carina · Right and left main bronchi",objective:"The carina divides into the right and left main bronchi. Choose a side to continue.",children:["right","left"]},
-right:{name:"Right main bronchus",label:"Right main bronchus",objective:"Follow the right main bronchus toward the lobar bronchi.",children:["rul","intermed"]},
-left:{name:"Left main bronchus",label:"Left main bronchus",objective:"Follow the left main bronchus toward the upper or lower lobe bronchus.",children:["lul","lll"]},
-rul:{name:"Right upper lobe bronchus",label:"Right upper lobe bronchus",objective:"You have entered the right upper lobe bronchus. Review its segmental branches in a future module.",children:[]},
-intermed:{name:"Bronchus intermedius",label:"Bronchus intermedius",objective:"You have entered the bronchus intermedius, continuing toward the middle and lower lobes.",children:["rml","rll"]},
-rml:{name:"Right middle lobe bronchus",label:"Right middle lobe bronchus",objective:"Right middle lobe bronchus reached.",children:[]},
-rll:{name:"Right lower lobe bronchus",label:"Right lower lobe bronchus",objective:"Right lower lobe bronchus reached.",children:[]},
-lul:{name:"Left upper lobe bronchus",label:"Left upper lobe bronchus",objective:"Left upper lobe bronchus reached.",children:[]},
-lll:{name:"Left lower lobe bronchus",label:"Left lower lobe bronchus",objective:"Left lower lobe bronchus reached.",children:[]}
-};
-let current="trachea",history=[],visited=new Set(["trachea"]),steps=0;
-const $=id=>document.getElementById(id);
-function draw(){
- const c=$("scope"),ctx=c.getContext("2d"),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;
- c.width=w*dpr;c.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
- const g=ctx.createRadialGradient(w/2,h/2,10,w/2,h/2,w*.55);g.addColorStop(0,"#a95d50");g.addColorStop(.45,"#743d3a");g.addColorStop(1,"#172630");ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
- const cx=w/2,cy=h/2;
- function tube(x,y,rx,ry){ctx.save();ctx.translate(x,y);ctx.fillStyle="#b96d60";ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#e5a092";ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle="#6f3835";ctx.lineWidth=2;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.ellipse(0,i*ry*.24,rx*.91,ry*.72,0,0,Math.PI*2);ctx.stroke()}ctx.restore()}
- if(current==="trachea"){tube(cx,cy,Math.min(w*.24,115),Math.min(h*.39,145))}
- else if(current==="carina"){tube(cx,cy-48,Math.min(w*.20,95),70);tube(cx-65,cy+45,65,48);tube(cx+65,cy+45,65,48)}
- else {tube(cx,cy,Math.min(w*.31,145),Math.min(h*.30,115));ctx.fillStyle="#482b2b";ctx.beginPath();ctx.ellipse(cx,cy,Math.min(w*.20,90),Math.min(h*.18,68),0,0,Math.PI*2);ctx.fill()}
- ctx.fillStyle="#f3c0a9";ctx.font="12px system-ui";ctx.textAlign="center";ctx.fillText(nodes[current].name,cx,h-22);
+<script type="module">
+const $ = id => document.getElementById(id);
+const loadError = $("loadError");
+try {
+  const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js");
+  const { OrbitControls } = await import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js");
+
+  const nodes = {
+    trachea:{name:"Trachea",level:1,point:[0,0,2.35],scope:[0,0,3.15],look:[0,0,-.15],objective:"Identify the trachea and recognize the carina before selecting a main bronchus.",children:["carina"]},
+    carina:{name:"Carina",level:2,point:[0,0,-.05],scope:[0,0,1.05],look:[0,0,-.55],objective:"Recognize the carinal ridge and identify the right and left main bronchial openings.",children:["right","left"]},
+    right:{name:"Right main bronchus",level:3,point:[.7,0,-.86],scope:[.23,0,-.26],look:[.95,0,-1.12],objective:"Inspect the right main bronchus and identify the take-off of the right upper lobe bronchus.",children:["rul","intermed"]},
+    left:{name:"Left main bronchus",level:3,point:[-.78,0,-.94],scope:[-.22,0,-.26],look:[-1.0,0,-1.2],objective:"Inspect the left main bronchus and identify the left upper and lower lobe pathways.",children:["lul","lll"]},
+    rul:{name:"Right upper lobe bronchus",level:4,point:[1.12,.88,-1.45],scope:[.55,.38,-.91],look:[1.28,1.05,-1.65],objective:"Right upper lobe bronchus reached. Segmental anatomy can be added as a separate learning module.",children:[]},
+    intermed:{name:"Bronchus intermedius",level:4,point:[1.0,-.08,-1.92],scope:[.84,-.08,-1.33],look:[1.12,-.1,-2.16],objective:"Follow the bronchus intermedius beyond the right upper lobe take-off toward the middle and lower lobe bronchi.",children:["rml","rll"]},
+    rml:{name:"Right middle lobe bronchus",level:5,point:[1.72,-.67,-2.32],scope:[1.12,-.28,-1.83],look:[1.9,-.76,-2.52],objective:"Right middle lobe bronchus reached. Its medial and lateral segmental branches are not yet modelled.",children:[]},
+    rll:{name:"Right lower lobe bronchus",level:5,point:[1.72,-.18,-3.12],scope:[1.18,-.1,-2.42],look:[1.9,-.25,-3.45],objective:"Right lower lobe bronchus reached. Basal and superior segmental branches are not yet modelled.",children:[]},
+    lul:{name:"Left upper lobe bronchus",level:4,point:[-1.12,.82,-1.58],scope:[-.72,.4,-1.0],look:[-1.3,1.0,-1.9],objective:"Left upper lobe bronchus reached. The lingular division and segmental branches are not yet modelled.",children:[]},
+    lll:{name:"Left lower lobe bronchus",level:4,point:[-1.45,-.08,-2.65],scope:[-1.02,-.05,-1.65],look:[-1.58,-.12,-3.05],objective:"Left lower lobe bronchus reached. Segmental branches are not yet modelled.",children:[]}
+  };
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x071522);
+  scene.fog = new THREE.Fog(0x071522, 10, 24);
+  const camera = new THREE.PerspectiveCamera(46,1,.03,80);
+  camera.position.set(6.1,4.4,7.8);
+  const renderer = new THREE.WebGLRenderer({canvas:$("view3d"),antialias:true,alpha:false});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.25;
+
+  scene.add(new THREE.HemisphereLight(0xc5e7f3,0x321d29,2.05));
+  const keyLight = new THREE.DirectionalLight(0xffd9cb,2.7);keyLight.position.set(4,7,6);scene.add(keyLight);
+  const fillLight = new THREE.PointLight(0x60b6bd,1.5,18);fillLight.position.set(-4,1,1);scene.add(fillLight);
+  const rimLight = new THREE.PointLight(0xff8b71,1.1,14);rimLight.position.set(1,-4,-3);scene.add(rimLight);
+
+  const airwayMaterial = new THREE.MeshPhysicalMaterial({color:0xb76d64,roughness:.46,metalness:0,clearcoat:.22,clearcoatRoughness:.5,side:THREE.DoubleSide});
+  const airwayMaterial2 = new THREE.MeshPhysicalMaterial({color:0x9f5e59,roughness:.5,metalness:0,clearcoat:.16,side:THREE.DoubleSide});
+  const cartilageMaterial = new THREE.MeshStandardMaterial({color:0xd99482,roughness:.52,metalness:0});
+  const airwayGroup = new THREE.Group();scene.add(airwayGroup);
+  const landmarkGroup = new THREE.Group();scene.add(landmarkGroup);
+  const markerMeshes = [];
+
+  function vec(p){return new THREE.Vector3(p[0],p[1],p[2])}
+  function taperedTube(points,r0,r1,material,segments=42,radial=18){
+    const curve = new THREE.CatmullRomCurve3(points.map(vec),false,"catmullrom",.35);
+    const frames = curve.computeFrenetFrames(segments,false);
+    const positions=[],normals=[],uvs=[],indices=[];
+    for(let i=0;i<=segments;i++){
+      const t=i/segments,center=curve.getPointAt(t),radius=r0+(r1-r0)*t;
+      for(let j=0;j<=radial;j++){
+        const a=j/radial*Math.PI*2;
+        const normal=frames.normals[i].clone().multiplyScalar(Math.cos(a)).addScaledVector(frames.binormals[i],Math.sin(a)).normalize();
+        positions.push(center.x+normal.x*radius,center.y+normal.y*radius,center.z+normal.z*radius);
+        normals.push(normal.x,normal.y,normal.z);uvs.push(j/radial,t);
+      }
+    }
+    for(let i=0;i<segments;i++)for(let j=0;j<radial;j++){
+      const a=i*(radial+1)+j,b=a+radial+1;indices.push(a,b,a+1,b,b+1,a+1);
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+    geo.setAttribute("normal",new THREE.Float32BufferAttribute(normals,3));
+    geo.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
+    geo.setIndex(indices);
+    const mesh=new THREE.Mesh(geo,material);airwayGroup.add(mesh);return mesh;
+  }
+
+  // Simplified, open-ended airway branches. Geometry is intentionally schematic.
+  taperedTube([[0,0,4.05],[0,0,3.0],[0,0,2.0],[0,0,1.0],[0,0,.12]],.73,.61,airwayMaterial,66,24);
+  taperedTube([[0,0,.2],[.22,0,-.42],[.66,0,-.91],[1.12,-.04,-1.36]],.59,.43,airwayMaterial,44,20);
+  taperedTube([[.48,0,-.72],[.77,.48,-1.03],[1.06,.86,-1.39],[1.36,1.12,-1.72]],.36,.25,airwayMaterial2,38,18);
+  taperedTube([[.66,0,-.9],[.86,-.05,-1.48],[1.02,-.08,-2.15],[1.17,-.1,-2.5]],.43,.31,airwayMaterial,48,18);
+  taperedTube([[.91,-.06,-1.64],[1.25,-.34,-1.9],[1.6,-.62,-2.22],[1.91,-.78,-2.55]],.27,.2,airwayMaterial2,36,16);
+  taperedTube([[1.03,-.08,-2.16],[1.28,-.12,-2.62],[1.58,-.2,-3.12],[1.87,-.28,-3.62]],.31,.19,airwayMaterial,42,16);
+  taperedTube([[0,0,.2],[-.22,0,-.42],[-.68,0,-.94],[-1.17,0,-1.37],[-1.48,0,-1.65]],.57,.41,airwayMaterial,48,20);
+  taperedTube([[-.58,0,-.83],[-.82,.35,-1.13],[-1.08,.72,-1.56],[-1.38,1.03,-1.92]],.34,.24,airwayMaterial2,38,18);
+  taperedTube([[-.82,0,-1.16],[-1.05,-.02,-1.72],[-1.3,-.08,-2.4],[-1.57,-.13,-3.05]],.35,.23,airwayMaterial,46,18);
+
+  // Tracheal cartilage rings provide visual orientation landmarks.
+  for(let z=.55;z<3.85;z+=.43){
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.655-(z/4)*.015,.027,8,56),cartilageMaterial);
+    ring.position.set(0,0,z);airwayGroup.add(ring);
+  }
+
+  const markerMaterial=new THREE.MeshStandardMaterial({color:0x43d6bd,emissive:0x0b6c62,emissiveIntensity:.85,transparent:true,opacity:.9});
+  for(const [id,node] of Object.entries(nodes)){
+    if(id==="trachea")continue;
+    const marker=new THREE.Mesh(new THREE.SphereGeometry(.115,18,14),markerMaterial);
+    marker.position.copy(vec(node.point));marker.userData.nodeId=id;landmarkGroup.add(marker);markerMeshes.push(marker);
+    const halo=new THREE.Mesh(new THREE.SphereGeometry(.18,16,12),new THREE.MeshBasicMaterial({color:0x43d6bd,transparent:true,opacity:.12,depthWrite:false}));
+    halo.position.copy(marker.position);landmarkGroup.add(halo);
+  }
+
+  const controls=new OrbitControls(camera,renderer.domElement);
+  controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=3;controls.maxDistance=17;
+  controls.target.set(0,0,-.1);controls.update();
+
+  let current="trachea",history=[],visited=new Set(["trachea"]),steps=0,mode="anatomy",cameraTween=null;
+  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+  const homePosition=new THREE.Vector3(6.1,4.4,7.8),homeTarget=new THREE.Vector3(0,0,-.15);
+  function setFeedback(s){$("feedback").textContent=s}
+  function animateCamera(position,target){
+    cameraTween={start:performance.now(),duration:700,fromPos:camera.position.clone(),toPos:position.clone(),fromTarget:controls.target.clone(),toTarget:target.clone()};
+  }
+  function nodeCamera(id){
+    const n=nodes[id];
+    if(mode==="scope")return {position:vec(n.scope),target:vec(n.look)};
+    const focus=vec(n.point);return {position:focus.clone().add(new THREE.Vector3(3.8,2.9,4.6)),target:focus};
+  }
+  function selectNode(id,record=true){
+    if(!nodes[id])return;
+    if(record&&id!==current)history.push(current);
+    current=id;visited.add(id);if(record)steps++;
+    const cam=nodeCamera(id);animateCamera(cam.position,cam.target);
+    renderUI();
+    setFeedback("Navigation focus: "+nodes[id].name+".");
+  }
+  function renderUI(){
+    const n=nodes[current];
+    $("viewLabel").textContent=n.name;
+    $("viewSub").textContent=mode==="scope"?"First-person camera aligned with the selected airway":"Rotate, pan and zoom to inspect the bronchial tree";
+    $("viewHint").textContent=mode==="scope"?"Advance or withdraw to move between airway landmarks":"Drag to rotate · Scroll or pinch to zoom · Select a turquoise landmark";
+    $("stageTitle").textContent=mode==="scope"?"Endoscopic navigation view":"3D bronchial tree";
+    $("position").textContent=n.name;$("visited").textContent=visited.size;$("steps").textContent=steps;
+    $("levelLabel").textContent="Level "+n.level;$("modeValue").textContent=mode==="scope"?"Endoscopic":"Anatomy";
+    $("objective").textContent=n.objective;
+    $("back").disabled=history.length===0;
+    $("forward").disabled=n.children.length===0;
+    $("branches").replaceChildren();
+    if(!n.children.length){
+      const e=document.createElement("div");e.className="empty";e.textContent="No further branches in this prototype."; $("branches").appendChild(e);
+    }else{
+      n.children.forEach(id=>{
+        const b=document.createElement("button");b.type="button";b.className="branch";b.innerHTML="<span></span><span>›</span>";
+        b.firstElementChild.textContent=nodes[id].name;
+        b.addEventListener("click",()=>selectNode(id));$("branches").appendChild(b);
+      });
+    }
+    $("anatomyMode").classList.toggle("selected",mode==="anatomy");
+    $("scopeMode").classList.toggle("selected",mode==="scope");
+  }
+  function setMode(next){
+    if(mode===next)return;mode=next;
+    controls.enabled=mode==="anatomy";
+    camera.fov=mode==="scope"?76:46;camera.updateProjectionMatrix();
+    const cam=nodeCamera(current);animateCamera(cam.position,cam.target);renderUI();
+    setFeedback(mode==="scope"?"Endoscopic view selected. Use Advance and Withdraw to navigate.":"Anatomy view selected. Drag to rotate the 3D model.");
+  }
+  function resize(){
+    const w=$("view3d").clientWidth,h=$("view3d").clientHeight;
+    if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  }
+  function onPointerMove(e){
+    if(mode!=="anatomy")return;
+    const r=renderer.domElement.getBoundingClientRect();
+    pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;
+    raycaster.setFromCamera(pointer,camera);
+    renderer.domElement.style.cursor=raycaster.intersectObjects(markerMeshes,false).length?"pointer":"grab";
+  }
+  let pointerDown=null;
+  renderer.domElement.addEventListener("pointerdown",e=>{pointerDown={x:e.clientX,y:e.clientY}});
+  renderer.domElement.addEventListener("pointerup",e=>{
+    if(!pointerDown||mode!=="anatomy")return;
+    const moved=Math.hypot(e.clientX-pointerDown.x,e.clientY-pointerDown.y);pointerDown=null;
+    if(moved>5)return;
+    const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;
+    raycaster.setFromCamera(pointer,camera);
+    const hit=raycaster.intersectObjects(markerMeshes,false)[0];
+    if(hit)selectNode(hit.object.userData.nodeId);
+  });
+  renderer.domElement.addEventListener("pointermove",onPointerMove);
+  $("forward").addEventListener("click",()=>{const c=nodes[current].children;if(c.length===1)selectNode(c[0]);else if(c.length>1)setFeedback("Choose a branch from the navigation panel or select its landmark.")});
+  $("back").addEventListener("click",()=>{if(history.length){const prior=history.pop();current=prior;steps++;const cam=nodeCamera(current);animateCamera(cam.position,cam.target);renderUI();setFeedback("Withdrew to "+nodes[current].name+".")}});
+  $("reset").addEventListener("click",()=>{current="trachea";history=[];visited=new Set(["trachea"]);steps=0;const cam=nodeCamera(current);animateCamera(cam.position,cam.target);renderUI();setFeedback("Session reset. Start at the trachea.")});
+  $("home").addEventListener("click",()=>{if(mode!=="anatomy")setMode("anatomy");animateCamera(homePosition,homeTarget);setFeedback("Overview camera restored.")});
+  $("anatomyMode").addEventListener("click",()=>setMode("anatomy"));
+  $("scopeMode").addEventListener("click",()=>setMode("scope"));
+  window.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"&&history.length)$("back").click();if(e.key==="ArrowRight"&&nodes[current].children.length===1)$("forward").click()});
+  window.addEventListener("resize",resize);resize();renderUI();
+
+  function tick(now){
+    requestAnimationFrame(tick);
+    if(cameraTween){
+      const t=Math.min(1,(now-cameraTween.start)/cameraTween.duration),e=t*t*(3-2*t);
+      camera.position.lerpVectors(cameraTween.fromPos,cameraTween.toPos,e);
+      controls.target.lerpVectors(cameraTween.fromTarget,cameraTween.toTarget,e);
+      camera.lookAt(controls.target);
+      if(t>=1)cameraTween=null;
+    }
+    if(mode==="anatomy")controls.update();
+    renderer.render(scene,camera);
+  }
+  requestAnimationFrame(tick);
+} catch (err) {
+  console.error(err);
+  loadError.style.display="grid";
+  loadError.textContent="The 3D engine could not be loaded. Check your internet connection and open AirwayLab through a local web server or hosted website. "+(err?.message||"");
 }
-function render(){
- $("viewLabel").textContent=nodes[current].label;$("position").textContent=nodes[current].name;$("visited").textContent=visited.size;$("steps").textContent=steps;$("objective").textContent=nodes[current].objective;
- $("back").disabled=!history.length;$("forward").disabled=!nodes[current].children.length;
- $("branches").innerHTML="";
- nodes[current].children.forEach(id=>{const b=document.createElement("button");b.className="branch";b.textContent=nodes[id].name;b.onclick=()=>move(id);$("branches").appendChild(b)});
- draw();
-}
-function move(id){history.push(current);current=id;visited.add(id);steps++;$("feedback").textContent="Advanced to "+nodes[id].name+".";render()}
-$("forward").onclick=()=>{const next=nodes[current].children[0];if(next)move(next)};
-$("back").onclick=()=>{if(history.length){current=history.pop();steps++;$("feedback").textContent="Withdrew to "+nodes[current].name+".";render()}};
-$("reset").onclick=()=>{current="trachea";history=[];visited=new Set(["trachea"]);steps=0;$("feedback").textContent="Session reset. Start in the trachea.";render()};
-window.addEventListener("resize",draw);render();
 </script>
-</body></html>
+</body>
+</html>
