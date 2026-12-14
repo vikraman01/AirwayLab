@@ -155,4 +155,65 @@ Record:
 
 ## 9. Immediate next action
 
-Perform a full repository audit against the current source, verify the documented controls and runtime behavior, identify the highest-priority bugs, and then agree on the next implementation milestone. Do not begin by rebuilding the application from scratch.
+Implement a focused navigation-correctness milestone: gate branch selection until a junction is reached, align child centerlines with their actual parent junctions, and add graph/continuity tests. Do not begin by rebuilding the application from scratch.
+
+## 10. Source audit — 2026-12-14
+
+### Scope and verification level
+
+Inspected the complete default-branch source files `index.html` and `airway.data.js`, plus `README.md`, `NOTICE.md`, and this handover file. The recursive Git tree contains only these five root-level files; there is no package manifest, test directory, CI workflow, or build configuration.
+
+This was a **remote static source audit**. The application was not launched in a browser, and no live keyboard/touch interaction, WebGL rendering, Android device test, browser console check, or automated runtime test was performed. Do not describe runtime behavior as tested until those checks are run.
+
+### Checks that passed
+
+- The airway graph contains 28 branches and 89 centerline points.
+- There is one root (`trachea`); all 28 branches are reachable from it.
+- The graph has 27 parent-child edges and no broken parent/child references.
+- Every parsed coordinate and radius is finite, every point has four values, and all radii are positive.
+- The HTML contains 27 unique element IDs, with no duplicate IDs.
+- All 19 literal JavaScript `$("...")` DOM lookups resolve to existing HTML IDs.
+
+### Findings requiring attention
+
+**P1 — Branch selection is not junction-gated**
+
+- `renderUI()` displays child-branch buttons whenever the current node has children, regardless of `progress`.
+- `selectChild()` also switches to a child without checking whether the camera has reached the branch point.
+- This contradicts the README's documented junction-based workflow and permits premature branch changes.
+- Recommended fix: make child selection available only at the end/junction state, while retaining a clear way to withdraw or reset.
+
+**P1 — Parent/child centerline transitions are not consistently continuous**
+
+- A static coordinate comparison found 9 of the 27 parent-to-child edges whose child's first centerline point differs from the parent's final point by more than 0.001 model units.
+- The largest gap is 0.376 units (`right-main` → `right-upper`); other notable gaps include `bronchus-intermedius` → `right-middle` (0.164), `left-main` → `left-upper` (0.188), and `right-main` → `bronchus-intermedius` (0.104).
+- Because `branchTo()` resets progress to zero on the selected child, these mismatches can cause the viewpoint to snap or jump at a branch transition.
+- Recommended fix: explicitly model branch-point coordinates and ensure the selected child begins at the actual junction. Keep the data anatomical review separate; coordinate continuity alone does not validate anatomy.
+
+**P2 — Per-point radius taper is not rendered**
+
+- `airway.data.js` stores a radius value at each centerline point.
+- `index.html` averages those values and passes the average as one constant radius to `THREE.TubeGeometry`.
+- The saved radius profile is therefore discarded during mesh generation; tubes do not taper along a branch.
+- Recommended fix: generate a tube mesh that interpolates radius along the curve, with geometry tests for positive radii and smooth transitions.
+
+**P2 — Runtime failure handling is minimal**
+
+- The Three.js renderer is initialized immediately, without a user-visible fallback for WebGL creation failure.
+- Three.js is loaded from a version-pinned jsDelivr URL, so the current app depends on network access and CDN availability.
+- Recommended fix: add a visible initialization/error state and document the online dependency. Consider offline packaging only if offline use becomes a requirement.
+
+**P3 — Quiz is a basic identification prompt only**
+
+- The current quiz displays four choices and feedback, but does not track score, attempts, completion, or progress.
+- This matches the README's description of a basic quiz and is an enhancement opportunity, not a regression.
+
+### Recommended next milestone: navigation correctness
+
+Keep the next change set narrowly scoped:
+1. Gate mouse/touch branch buttons and keyboard branch selection until the junction state is reached.
+2. Align the parent/child branch-point coordinates in the schematic data and make branch transitions deterministic.
+3. Add a small automated validation script for unique IDs, graph reachability, parent/child consistency, valid points/radii, and junction continuity.
+4. Run the app in a real browser after changes and verify forward/back navigation, both carina choices, lobar/segmental choices, restart, labels, quiz, and touch controls.
+
+Do not claim clinical or anatomical fidelity as part of this milestone. The dataset remains schematic and requires clinician review.
