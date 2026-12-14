@@ -72,17 +72,48 @@ function pose(){
  lamp.position.copy(p);fill.position.copy(p).addScaledVector(trueUp,.15);
 }
 function setStatus(s){$("status").textContent=s}
-function branchTo(id){if(!branches[id])return;history.push({id:current,progress});current=id;progress=0;visited.add(id);renderUI();pose();setStatus("Entered "+branches[id].name+".")}
-function back(amount=.025){if(progress>amount){progress=Math.max(0,progress-amount);pose();drawMap();return}const prev=history.pop();if(prev){current=prev.id;progress=prev.progress;renderUI();pose();setStatus("Withdrew to "+branches[current].name+".")}}
+const JUNCTION_THRESHOLD=.985;
+function atJunction(){return progress>=JUNCTION_THRESHOLD}
+function branchTo(id){
+ const node=branches[current];
+ if(!branches[id]||!node.children.includes(id))return;
+ if(!atJunction()){setStatus("Advance to the end of "+node.name+" before selecting a branch.");return}
+ history.push({id:current,progress});current=id;progress=0;visited.add(id);renderUI();pose();setStatus("Entered "+branches[id].name+".")
+}
+function back(amount=.025){
+ if(progress>amount){
+  const wasAtJunction=atJunction();
+  progress=Math.max(0,progress-amount);
+  if(wasAtJunction&&!atJunction())renderUI();
+  pose();drawMap();return
+ }
+ const prev=history.pop();
+ if(prev){current=prev.id;progress=prev.progress;renderUI();pose();setStatus("Withdrew to "+branches[current].name+".")}
+}
 function advance(amount){
- const b=branches[current],len=currentCurve().getLength();progress=Math.min(1,progress+amount/Math.max(len,.1));
- if(progress>=.995){if(b.children.length===1)branchTo(b.children[0]);else if(b.children.length>1){progress=.99;pose();setStatus("Junction reached. Select the next bronchus from the branch list.")}else{progress=.995;pose();setStatus("End of this modelled segment: "+b.name+".")}}
- else{pose();drawMap()}
+ const b=branches[current],wasAtJunction=atJunction(),len=currentCurve().getLength();
+ progress=Math.min(1,progress+amount/Math.max(len,.1));
+ if(progress>=.995){
+  if(b.children.length===1)branchTo(b.children[0]);
+  else if(b.children.length>1){
+   progress=.99;pose();
+   if(!wasAtJunction)renderUI();
+   setStatus("Junction reached. Select the next bronchus from the enabled branch buttons.")
+  }else{progress=.995;pose();setStatus("End of this modelled segment: "+b.name+".")}
+ }else{pose();drawMap()}
 }
 function renderUI(){
- const b=branches[current];$("region").textContent=b.region;$("where").textContent=labelsOn||mode==="quiz"?b.name:"Airway segment";$("objective").textContent=mode==="quiz"?"Quiz mode: identify the current branch.":"Navigate through "+b.name+".";
+ const b=branches[current],ready=atJunction();
+ $("region").textContent=b.region;$("where").textContent=labelsOn||mode==="quiz"?b.name:"Airway segment";
+ $("objective").textContent=mode==="quiz"?"Quiz mode: identify the current branch.":ready?"Junction reached. Choose the next airway branch.":"Advance through "+b.name+" to unlock branch selection.";
  $("branches").replaceChildren();
- if(b.children.length)b.children.forEach(id=>{const btn=document.createElement("button");const label=document.createElement("span");label.textContent=labelsOn?branches[id].name:"Unlabelled branch";const arrow=document.createElement("span");arrow.textContent="›";btn.append(label,arrow);btn.addEventListener("click",()=>branchTo(id));$("branches").appendChild(btn)});
+ if(b.children.length)b.children.forEach(id=>{
+  const btn=document.createElement("button"),label=document.createElement("span"),arrow=document.createElement("span");
+  label.textContent=labelsOn?branches[id].name:"Unlabelled branch";arrow.textContent="›";
+  btn.disabled=!ready;btn.title=ready?"Select this airway branch":"Advance to the junction to unlock branch selection";
+  btn.setAttribute("aria-label",label.textContent+(ready?"":" (locked until junction)"));
+  btn.append(label,arrow);btn.addEventListener("click",()=>branchTo(id));$("branches").appendChild(btn)
+ });
  else{const p=document.createElement("div");p.textContent="No further branches in this model.";p.style.cssText="font-size:11px;color:#9badbd";$("branches").appendChild(p)}
  $("labels").textContent="Labels: "+(labelsOn?"ON":"OFF");drawMap();
 }
@@ -108,7 +139,12 @@ function openQuiz(){
 const keys={};window.addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true;if(["ArrowUp","ArrowDown"," "].includes(e.key))e.preventDefault()});
 window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 window.addEventListener("keydown",e=>{if(e.repeat)return;if(e.key.toLowerCase()==="a"||e.key==="ArrowLeft")selectChild("left");if(e.key.toLowerCase()==="d"||e.key==="ArrowRight")selectChild("right")});
-function selectChild(dir){const ch=branches[current].children;if(ch.length)branchTo(ch[dir==="left"?0:ch.length-1])}
+function selectChild(dir){
+ const ch=branches[current].children;
+ if(!ch.length)return;
+ if(!atJunction()){setStatus("Advance to the junction before selecting a branch with the left/right controls.");return}
+ branchTo(ch[dir==="left"?0:ch.length-1])
+}
 function loop(){
  requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);
  if(keys.w||keys.arrowup||moving>.25)advance(dt*(keys.w||keys.arrowup?1.3:moving*2.2));
