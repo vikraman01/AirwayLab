@@ -1,0 +1,158 @@
+# AirwayLab — Project Status & Handover
+
+> **Purpose:** This file is the source of truth for handing AirwayLab development between ChatGPT conversations or contributors. Update it whenever a milestone is completed, a design decision changes, or a significant bug is found.
+>
+> **Last reviewed:** 2026-12-14  
+> **Repository:** https://github.com/vikraman01/AirwayLab  
+> **Default branch inspected:** `main`
+
+## 1. Project overview
+
+AirwayLab is a browser-based educational prototype for bronchoscopic airway orientation and navigation. The current goal is to evolve it into a useful, mobile-friendly bronchoscopy learning simulator.
+
+The navigation concept is informed by [BronchSim by Andrea Jonas, MD](https://github.com/andreajonas/bronchsimulator) and its public website, https://bronchsimulator.com/. Treat BronchSim as a reference for interaction and learning design, not as permission to copy its code, datasets, or assets.
+
+## 2. Current verified baseline
+
+The repository README describes the current milestone as a **centerline-driven navigation prototype**.
+
+Implemented features documented in the repository:
+- Separate airway branch graph and centerline dataset in `airway.data.js`.
+- First-person endoscopic camera following airway branch centerlines.
+- Schematic trachea, carina, right and left main bronchi, lobar bronchi, and labelled segmental branch placeholders.
+- Schematic airway map with current-position marker.
+- Keyboard navigation (W/S or arrow keys), touch joystick, and branch selection at junctions.
+- Explore mode, airway label toggle, and basic airway-identification quiz.
+
+The README also documents:
+- Three.js 0.170.0 loaded as an ES module from jsDelivr.
+- No backend, database, login, or build step currently required.
+- Local development through `python -m http.server 8000`.
+- A modern WebGL-capable browser and internet access are required by the current CDN dependency.
+
+**Verification note:** This status file is based on the repository README inspected on 2026-12-14. The full source tree, runtime behavior, tests, and build status have not been independently audited as part of this status-file addition. Do not interpret the feature list as a fresh test report.
+
+## 3. Important limitations and safety
+
+The current airway centerlines and radii are described as original schematic placeholders:
+- They are not extracted from CT.
+- They have not been anatomically validated.
+- Segment names are educational labels that require review by respiratory clinicians.
+- The prototype does not currently claim realistic mucosa, pathology, bleeding, secretions, haptics, or patient-specific anatomy.
+
+**Educational use only.** Do not use AirwayLab for patient care, diagnosis, clinical decision-making, procedural planning, or unsupervised procedural training. Any anatomical dataset and teaching content must be appropriately licensed and reviewed by qualified clinicians before deployment.
+
+## 4. Reference project and licensing
+
+Primary reference:
+- BronchSim repository: https://github.com/andreajonas/bronchsimulator
+- BronchSim website: https://bronchsimulator.com/
+
+The repository README states that the current AirwayLab milestone does not copy BronchSim application source, CT-derived airway model, centerline dataset, or visual assets. It also states that if BronchSim code or model assets are incorporated later, the applicable CC BY 4.0 terms and model creators' attribution requirements must be followed; see `NOTICE.md`.
+
+Before importing any third-party code, anatomical data, models, textures, or other assets:
+1. Verify the exact license and provenance of that specific material.
+2. Preserve required copyright and attribution notices.
+3. Record modifications and source links.
+4. Check whether model creators have additional attribution requirements.
+5. Do not assume the reference project's license applies to AirwayLab's original code or data.
+
+A project-wide license has not yet been selected according to the README.
+
+## 5. Suggested roadmap
+
+These are proposed next steps, not claims that work has already been completed. Reprioritize after inspecting the current source and discussing the desired scope.
+
+### Phase 1 — Audit and stabilize
+- Inspect the complete repository tree and current source files.
+- Run the application locally and check browser console/runtime errors.
+- Verify keyboard, touch, junction selection, restart, labels, map, and quiz behavior.
+- Check mobile layout, WebGL compatibility, and performance.
+- Add concise setup and troubleshooting instructions.
+- Add automated checks for airway graph integrity and navigation where practical.
+
+### Phase 2 — Improve navigation and bronchoscopy interaction
+- Improve scope steering, camera orientation, smooth transitions, and junction handling.
+- Make branch selection intuitive on touchscreens and desktop.
+- Improve the airway map and synchronize its position marker with the endoscopic view.
+- Add clear landmarks and orientation cues.
+- Provide reset, pause, and guided navigation controls.
+
+### Phase 3 — Anatomical fidelity and content
+- Identify a properly licensed, provenance-documented airway dataset.
+- Evaluate CT-derived airway meshes and centerlines; do not substitute unverified anatomy.
+- Validate laterality, lobar/segmental branching, labels, and paths with respiratory clinicians.
+- Document the anatomical nomenclature and known model limitations.
+- Keep schematic and anatomically validated model modes clearly distinguished.
+
+### Phase 4 — Learning features
+- Expand the quiz into structured identification and navigation tasks.
+- Add scoring, feedback, difficulty levels, and progress tracking if appropriate.
+- Add guided lessons and learning objectives.
+- Keep educational explanations clinically reviewed.
+
+### Phase 5 — Release readiness
+- Test on Android phones, tablets, and desktop browsers.
+- Optimize rendering, loading, and low-end device performance.
+- Add accessibility and touch-target checks.
+- Select and document a project license.
+- Review third-party dependency and asset licenses.
+- Publish deployment and versioning instructions.
+
+## 6. Current development decisions
+
+| Area | Current known decision |
+|---|---|
+| Application type | Browser-based educational prototype |
+| Rendering | Three.js 0.170.0 |
+| Module delivery | jsDelivr ES module |
+| Backend | None documented |
+| Database | None documented |
+| Build system | No build step documented |
+| Airway data | Schematic graph/centerlines in `airway.data.js` |
+| Controls | Keyboard, touch joystick, branch buttons |
+| Reference | BronchSim by Andrea Jonas, MD |
+| Clinical status | Not validated; educational prototype only |
+| Project-wide license | Not yet selected |
+
+If source inspection reveals a different implementation, update this table rather than relying on assumptions.
+
+## 7. Local development
+
+The README documents this workflow:
+
+```bash
+git clone https://github.com/vikraman01/AirwayLab.git
+cd AirwayLab
+python -m http.server 8000
+```
+
+Open http://localhost:8000 in a modern WebGL-capable browser. The current Three.js CDN import requires internet access.
+
+## 8. Handover instructions for the next conversation
+
+When continuing AirwayLab development:
+
+1. Start by reading this file and `README.md`, plus `NOTICE.md` before changing third-party attribution or assets.
+2. Inspect the actual repository tree and relevant source files; do not assume this status file is a complete source audit.
+3. Check the current branch and working state before making changes.
+4. Reproduce reported bugs and inspect browser console/build output where relevant.
+5. Preserve working features and avoid broad rewrites unless justified.
+6. Make focused, testable changes and run available checks.
+7. Do not claim a feature is implemented or tested unless verified.
+8. Update this file with the actual changes, test results, known issues, and next concrete task before handing work over.
+
+### Update this handover after every substantial change
+
+Record:
+- Date and milestone.
+- Files added, changed, or removed.
+- Features completed.
+- Tests/checks run and their results.
+- Known bugs or regressions.
+- Decisions made and their rationale.
+- The next recommended task.
+
+## 9. Immediate next action
+
+Perform a full repository audit against the current source, verify the documented controls and runtime behavior, identify the highest-priority bugs, and then agree on the next implementation milestone. Do not begin by rebuilding the application from scratch.
