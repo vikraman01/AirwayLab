@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
+import { interpolateRadius } from "../airway.geometry.mjs";
 
 const source = await readFile(new URL("../airway.data.js", import.meta.url), "utf8");
 const sandbox = { window: {} };
@@ -71,4 +72,19 @@ test("each child centerline begins at its parent's terminal junction", () => {
       assert.ok(gap <= 1e-9, `${parent.id} → ${child.id}: junction gap is ${gap.toFixed(6)}`);
     }
   }
+});
+
+
+test("radius interpolation follows cumulative centerline distance", () => {
+  const profile = [
+    [0, 0, 0, 1],
+    [1, 0, 0, 3],
+    [5, 0, 0, 7]
+  ];
+  assert.equal(interpolateRadius(profile, 0), 1);
+  assert.equal(interpolateRadius(profile, 0.1), 2);
+  assert.equal(interpolateRadius(profile, 0.5), 4.5);
+  assert.equal(interpolateRadius(profile, 1), 7);
+  assert.equal(interpolateRadius(profile, -1), 1);
+  assert.equal(interpolateRadius(profile, 2), 7);
 });
