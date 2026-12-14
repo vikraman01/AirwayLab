@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071522"><title>AirwayLab — Bronchoscopy Simulator</title>
+<style>
+:root{color-scheme:dark;--bg:#071522;--panel:#102536;--line:#254357;--text:#e9f3f8;--muted:#9bb2c1;--accent:#43d6bd;--warn:#ffca72}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0}header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+main{max-width:1200px;margin:auto;padding:20px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(270px,.8fr);gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.viewport{min-height:390px;background:radial-gradient(ellipse at center,#203a47,#050d14 72%);border-radius:10px;position:relative;overflow:hidden;display:grid;place-items:center}
+#scope{width:100%;height:390px;display:block}
+.overlay{position:absolute;left:12px;top:12px;color:#b9d2dd;font-size:12px;background:#06121bcc;padding:7px 10px;border-radius:8px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{border:1px solid #3b6475;background:#17394a;color:var(--text);padding:10px 13px;border-radius:9px;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--accent)}button.primary{background:#087e72;border-color:#22b9a7}button:disabled{opacity:.4;cursor:not-allowed}
+h2{font-size:16px;margin:0 0 12px}.muted{color:var(--muted)}.stat{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
+#branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.branch{font-size:13px;text-align:left}.branch.active{border-color:var(--accent);background:#0c514e}
+.notice{font-size:12px;color:var(--muted);line-height:1.5;margin-top:14px}
+#feedback{min-height:42px;color:var(--accent);font-size:13px;margin-top:10px}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:12px}.viewport,#scope{min-height:310px;height:310px}}
+</style>
+</head>
+<body>
+<header><div><h1>AirwayLab</h1><p>Interactive bronchoscopy orientation trainer</p></div><span class="muted">MVP · Educational use</span></header>
+<main>
+<section class="panel">
+<h2>Endoscopic view</h2>
+<div class="viewport"><canvas id="scope" aria-label="Illustrative simulated airway view"></canvas><div class="overlay" id="viewLabel">Trachea · Main carina ahead</div></div>
+<div class="controls"><button id="back">← Withdraw</button><button id="forward" class="primary">Advance →</button><button id="reset">Reset scope</button></div>
+<div id="feedback" aria-live="polite">Start in the trachea. Advance to approach the carina.</div>
+<p class="notice">This is a simplified 2D educational mock-up. It does not reproduce real endoscopic anatomy, haptics, pathology, or clinical decision-making.</p>
+</section>
+<aside class="panel">
+<h2>Airway navigation</h2><p class="muted" style="font-size:13px">Select a visible airway to navigate the branching model.</p>
+<div id="branches"></div>
+<div style="margin-top:18px"><h2>Session</h2>
+<div class="stat"><span class="muted">Current position</span><strong id="position">Trachea</strong></div>
+<div class="stat"><span class="muted">Segments visited</span><strong id="visited">1</strong></div>
+<div class="stat"><span class="muted">Navigation steps</span><strong id="steps">0</strong></div>
+</div>
+<div style="margin-top:18px"><h2>Learning objective</h2><p id="objective" class="muted" style="font-size:13px;line-height:1.55">Identify the trachea and recognize the carina before selecting a main bronchus.</p></div>
+</aside>
+</main>
+<script>
+const nodes={
+trachea:{name:"Trachea",label:"Trachea · Main carina ahead",objective:"Identify the trachea and recognize the carina before selecting a main bronchus.",children:["carina"]},
+carina:{name:"Carina",label:"Carina · Right and left main bronchi",objective:"The carina divides into the right and left main bronchi. Choose a side to continue.",children:["right","left"]},
+right:{name:"Right main bronchus",label:"Right main bronchus",objective:"Follow the right main bronchus toward the lobar bronchi.",children:["rul","intermed"]},
+left:{name:"Left main bronchus",label:"Left main bronchus",objective:"Follow the left main bronchus toward the upper or lower lobe bronchus.",children:["lul","lll"]},
+rul:{name:"Right upper lobe bronchus",label:"Right upper lobe bronchus",objective:"You have entered the right upper lobe bronchus. Review its segmental branches in a future module.",children:[]},
+intermed:{name:"Bronchus intermedius",label:"Bronchus intermedius",objective:"You have entered the bronchus intermedius, continuing toward the middle and lower lobes.",children:["rml","rll"]},
+rml:{name:"Right middle lobe bronchus",label:"Right middle lobe bronchus",objective:"Right middle lobe bronchus reached.",children:[]},
+rll:{name:"Right lower lobe bronchus",label:"Right lower lobe bronchus",objective:"Right lower lobe bronchus reached.",children:[]},
+lul:{name:"Left upper lobe bronchus",label:"Left upper lobe bronchus",objective:"Left upper lobe bronchus reached.",children:[]},
+lll:{name:"Left lower lobe bronchus",label:"Left lower lobe bronchus",objective:"Left lower lobe bronchus reached.",children:[]}
+};
+let current="trachea",history=[],visited=new Set(["trachea"]),steps=0;
+const $=id=>document.getElementById(id);
+function draw(){
+ const c=$("scope"),ctx=c.getContext("2d"),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;
+ c.width=w*dpr;c.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
+ const g=ctx.createRadialGradient(w/2,h/2,10,w/2,h/2,w*.55);g.addColorStop(0,"#a95d50");g.addColorStop(.45,"#743d3a");g.addColorStop(1,"#172630");ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+ const cx=w/2,cy=h/2;
+ function tube(x,y,rx,ry){ctx.save();ctx.translate(x,y);ctx.fillStyle="#b96d60";ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#e5a092";ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle="#6f3835";ctx.lineWidth=2;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.ellipse(0,i*ry*.24,rx*.91,ry*.72,0,0,Math.PI*2);ctx.stroke()}ctx.restore()}
+ if(current==="trachea"){tube(cx,cy,Math.min(w*.24,115),Math.min(h*.39,145))}
+ else if(current==="carina"){tube(cx,cy-48,Math.min(w*.20,95),70);tube(cx-65,cy+45,65,48);tube(cx+65,cy+45,65,48)}
+ else {tube(cx,cy,Math.min(w*.31,145),Math.min(h*.30,115));ctx.fillStyle="#482b2b";ctx.beginPath();ctx.ellipse(cx,cy,Math.min(w*.20,90),Math.min(h*.18,68),0,0,Math.PI*2);ctx.fill()}
+ ctx.fillStyle="#f3c0a9";ctx.font="12px system-ui";ctx.textAlign="center";ctx.fillText(nodes[current].name,cx,h-22);
+}
+function render(){
+ $("viewLabel").textContent=nodes[current].label;$("position").textContent=nodes[current].name;$("visited").textContent=visited.size;$("steps").textContent=steps;$("objective").textContent=nodes[current].objective;
+ $("back").disabled=!history.length;$("forward").disabled=!nodes[current].children.length;
+ $("branches").innerHTML="";
+ nodes[current].children.forEach(id=>{const b=document.createElement("button");b.className="branch";b.textContent=nodes[id].name;b.onclick=()=>move(id);$("branches").appendChild(b)});
+ draw();
+}
+function move(id){history.push(current);current=id;visited.add(id);steps++;$("feedback").textContent="Advanced to "+nodes[id].name+".";render()}
+$("forward").onclick=()=>{const next=nodes[current].children[0];if(next)move(next)};
+$("back").onclick=()=>{if(history.length){current=history.pop();steps++;$("feedback").textContent="Withdrew to "+nodes[current].name+".";render()}};
+$("reset").onclick=()=>{current="trachea";history=[];visited=new Set(["trachea"]);steps=0;$("feedback").textContent="Session reset. Start in the trachea.";render()};
+window.addEventListener("resize",draw);render();
+</script>
+</body></html>
