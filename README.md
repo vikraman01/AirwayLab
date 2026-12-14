@@ -28,6 +28,34 @@ python -m http.server 8000
 
 Open http://localhost:8000 in a modern WebGL-capable browser. No backend, database, login, or build step is currently required.
 
+## Publish with GitHub Pages
+
+AirwayLab is a static site and does not require a server, backend, database, or build framework. The repository includes a GitHub Actions workflow at `.github/workflows/deploy.yml` that publishes the app files to GitHub Pages whenever changes are pushed to `main`, and can also be started manually from the Actions tab.
+
+**Expected site URL:** https://vikraman01.github.io/AirwayLab/
+
+### First-time setup
+
+1. Open the repository's **Settings → Pages**.
+2. Under **Build and deployment**, choose **GitHub Actions** as the source if it is not already selected.
+3. Open the **Actions** tab and select **Deploy AirwayLab to GitHub Pages**.
+4. If the workflow has not started automatically, choose **Run workflow** on the `main` branch.
+5. Wait for the deploy job to complete successfully. The deployed URL will be shown in the workflow's `github-pages` environment.
+
+The workflow packages only `index.html` and `airway.data.js`; it does not publish repository documentation or workflow files. A `.nojekyll` marker is added to the generated site artifact.
+
+### Updating the published site
+
+Push changes to `index.html` or `airway.data.js` on `main`. GitHub Actions will deploy the updated static site automatically. Check **Actions → Deploy AirwayLab to GitHub Pages** for deployment status and logs.
+
+### Hosting requirements
+
+- GitHub Pages enabled for this repository.
+- A modern browser with WebGL support.
+- Internet access, because Three.js 0.170.0 is loaded from jsDelivr.
+
+GitHub Pages hosting does not make the airway model anatomically validated or suitable for clinical use. See the safety limitations below.
+
 ## Controls
 
 - **W / Up arrow:** advance along the current airway.
