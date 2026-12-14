@@ -93,11 +93,11 @@ function back(amount=.025){
 function advance(amount){
  const b=branches[current],wasAtJunction=atJunction(),len=currentCurve().getLength();
  progress=Math.min(1,progress+amount/Math.max(len,.1));
+ if(!wasAtJunction&&atJunction())renderUI();
  if(progress>=.995){
   if(b.children.length===1)branchTo(b.children[0]);
   else if(b.children.length>1){
    progress=.99;pose();
-   if(!wasAtJunction)renderUI();
    setStatus("Junction reached. Select the next bronchus from the enabled branch buttons.")
   }else{progress=.995;pose();setStatus("End of this modelled segment: "+b.name+".")}
  }else{pose();drawMap()}
