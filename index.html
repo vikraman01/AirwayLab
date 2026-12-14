@@ -116,7 +116,7 @@ function back(amount=.025){
   pose();drawMap();return
  }
  const prev=history.pop();
- if(prev){current=prev.id;progress=prev.progress;renderUI();pose();setStatus("Withdrew to "+branches[current].name+".")}
+ if(prev){current=prev.id;progress=prev.progress;resetLook();renderUI();pose();drawMap();setStatus("Withdrew to "+branches[current].name+".")}
 }
 function advance(amount){
  const b=branches[current],wasAtJunction=atJunction(),len=currentCurve().getLength();
