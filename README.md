@@ -7,14 +7,14 @@ AirwayLab is a browser-based educational prototype for bronchoscopic airway orie
 The interaction design takes inspiration from [BronchSim by Andrea Jonas, MD](https://github.com/andreajonas/bronchsimulator): first-person airway navigation, an airway map, joystick/keyboard controls, anatomical labels, and quiz-style learning.
 
 AirwayLab currently implements:
-- A branch graph stored separately in `airway.data.js`
+- A separate branch graph and centerline dataset in `airway.data.js`
 - A first-person endoscopic camera that follows each branch centerline
 - Trachea, carina, right and left main bronchi, lobar bronchi, and labelled segmental branch placeholders
-- A schematic airway map with current-position marker
+- A schematic airway map with a current-position marker
 - Keyboard navigation (W/S or arrow keys), touch joystick, and branch selection at junctions
 - Explore mode, label toggle, and a basic airway identification quiz
 
-**Important model limitation:** the current centerlines and radii are original schematic placeholders. They are not extracted from CT, not anatomically validated, and not suitable for clinical planning or procedural rehearsal. The segment names are educational labels and need review by respiratory clinicians.
+**Important model limitation:** the current centerlines and radii are original schematic placeholders. They are not extracted from CT, not anatomically validated, and not suitable for clinical planning or procedural rehearsal. Segment names are educational labels and need review by respiratory clinicians.
 
 ## Run locally
 
@@ -32,24 +32,24 @@ Open http://localhost:8000 in a modern WebGL-capable browser. No backend, databa
 
 - **W / Up arrow:** advance along the current airway.
 - **S / Down arrow:** withdraw.
-- **A / Left arrow and D / Right arrow:** choose a branch at a junction.
-- **Touch joystick:** advance/withdraw and select a side at a junction.
-- **Branch buttons:** directly select an available child branch.
+- **A / Left arrow and D / Right arrow:** select the first or last available branch at a junction.
+- **Touch joystick:** advance/withdraw; move left or right and release to choose a branch at a junction.
+- **Branch buttons:** directly select any available child branch.
 - **Labels:** show or hide airway names.
 - **Quiz:** identify the airway currently displayed.
-- **Restart:** return to the trachea and clear the navigation history.
+- **Restart:** return to the trachea and clear navigation history.
 
 ## Next development steps
 
 1. Replace schematic centerlines with a properly licensed, clinician-reviewed CT-derived airway mesh and centerline graph.
-2. Validate branch laterality, segment labels, and navigation paths against an accepted anatomical reference.
-3. Improve the endoscopic rendering, scope steering, smooth junction transitions, and branch selection.
+2. Validate branch laterality, segment labels, and navigation paths against accepted anatomical references.
+3. Improve endoscopic rendering, scope steering, smooth junction transitions, and branch selection.
 4. Add structured quiz scoring, challenge tasks, and progress tracking.
 5. Test on Android phones, tablets, and desktop browsers.
 
 ## Reference and attribution
 
-The navigation concept was informed by **BronchSim**, created by Andrea Jonas, MD. BronchSim's repository and live application are linked below:
+The navigation concept was informed by **BronchSim**, created by Andrea Jonas, MD:
 
 - https://github.com/andreajonas/bronchsimulator
 - https://bronchsimulator.com/
